@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSP Solver - Source to Destination</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            margin-bottom: 30px;
+        }
+        .form-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            align-items: end;
+        }
+        .form-group {
+            flex: 1;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .mode-selector {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border: 2px solid #e9ecef;
+        }
+        .mode-option {
+            margin: 10px 0;
+        }
+        .mode-option input[type="radio"] {
+            margin-right: 10px;
+        }
+        .mode-option label {
+            display: inline;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .algorithm-result {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .algorithm-name {
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        .path {
+            color: #333;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .distance {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .time {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .samples {
+            margin-top: 10px;
+        }
+        .sample-link {
+            color: #007bff;
+            cursor: pointer;
+            text-decoration: underline;
+            margin-right: 15px;
+            font-size: 0.9em;
+        }
+        .sample-link:hover {
+            color: #0056b3;
+        }
+        .path-highlight {
+            background-color: #e7f3ff;
+            padding: 5px 8px;
+            border-radius: 3px;
+            margin: 5px 0;
+        }
+        .mode-description {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+        .note {
+            font-style: italic;
+            color: #666;
+            margin-top: 5px;
+        }
+        .source-dest-info {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Traveling Salesman Problem Solver</h1>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Find the optimal path through cities with advanced source and destination options
+        </p>
+        
+        <div class="input-section">
+            <!-- Mode Selection -->
+            <div class="mode-selector">
+                <h3 style="margin-top: 0;">🎯 Optimization Mode</h3>
+                <div class="mode-option">
+                    <input type="radio" id="mode-traditional" name="tsp-mode" value="traditional" checked>
+                    <label for="mode-traditional">Traditional TSP (Round Trip)</label>
+                    <div class="mode-description">Visit all cities and return to the starting point</div>
+                </div>
+                <div class="mode-option">
+                    <input type="radio" id="mode-source-dest" name="tsp-mode" value="source-dest">
+                    <label for="mode-source-dest">Source to Destination</label>
+                    <div class="mode-description">Find optimal path from a specific starting city to a specific ending city</div>
+                </div>
+            </div>
+
+            <!-- City Input -->
+            <div class="form-group">
+                <label for="cities">🏙️ Cities to Visit (comma-separated):</label>
+                <input type="text" id="cities" placeholder="e.g., Paris, London, Berlin, Madrid, Rome">
+                <div class="samples">
+                    <strong>Try these samples:</strong><br>
+                    <span class="sample-link" onclick="loadSample('Paris, London, Berlin, Madrid')">4 European Cities</span>
+                    <span class="sample-link" onclick="loadSample('New York, Los Angeles, Chicago, Houston, Phoenix')">5 US Cities</span>
+                    <span class="sample-link" onclick="loadSample('Tokyo, London, Paris, New York, Sydney, Mumbai')">6 Global Cities</span>
+                </div>
+            </div>
+
+            <!-- Source and Destination Selection -->
+            <div id="source-dest-controls" class="hidden">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="source">🚀 Starting City:</label>
+                        <select id="source">
+                            <option value="">Choose starting city...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="destination">🎯 Destination City:</label>
+                        <select id="destination">
+                            <option value="">Choose destination city...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="source-dest-info" id="path-info" style="display: none;">
+                    <strong>Path:</strong> <span id="path-display"></span>
+                </div>
+            </div>
+
+            <button onclick="solveTSP()" id="solveBtn">🚀 Solve TSP Problem</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // Mode switching logic
+        document.querySelectorAll('input[name="tsp-mode"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const sourceDestControls = document.getElementById('source-dest-controls');
+                const pathInfo = document.getElementById('path-info');
+                
+                if (this.value === 'source-dest') {
+                    sourceDestControls.classList.remove('hidden');
+                    updateCitySelectors();
+                } else {
+                    sourceDestControls.classList.add('hidden');
+                    pathInfo.style.display = 'none';
+                }
+            });
+        });
+
+        // Update city selectors when cities change
+        document.getElementById('cities').addEventListener('input', function() {
+            if (document.getElementById('mode-source-dest').checked) {
+                updateCitySelectors();
+            }
+        });
+
+        // Update path display when source/destination changes
+        document.getElementById('source').addEventListener('change', updatePathDisplay);
+        document.getElementById('destination').addEventListener('change', updatePathDisplay);
+
+        function updateCitySelectors() {
+            const citiesText = document.getElementById('cities').value.trim();
+            const sourceSelect = document.getElementById('source');
+            const destSelect = document.getElementById('destination');
+            
+            // Clear existing options
+            sourceSelect.innerHTML = '<option value="">Choose starting city...</option>';
+            destSelect.innerHTML = '<option value="">Choose destination city...</option>';
+            
+            if (citiesText) {
+                const cities = citiesText.split(',').map(city => city.trim());
+                cities.forEach(city => {
+                    if (city) {
+                        const sourceOption = new Option(city, city);
+                        const destOption = new Option(city, city);
+                        sourceSelect.add(sourceOption);
+                        destSelect.add(destOption);
+                    }
+                });
+            }
+        }
+
+        function updatePathDisplay() {
+            const source = document.getElementById('source').value;
+            const destination = document.getElementById('destination').value;
+            const pathInfo = document.getElementById('path-info');
+            const pathDisplay = document.getElementById('path-display');
+            
+            if (source && destination && source !== destination) {
+                pathDisplay.textContent = `${source} → ... → ${destination}`;
+                pathInfo.style.display = 'block';
+            } else {
+                pathInfo.style.display = 'none';
+            }
+        }
+
+        async function solveTSP() {
+            const citiesInput = document.getElementById('cities');
+            const resultsDiv = document.getElementById('results');
+            const solveBtn = document.getElementById('solveBtn');
+            const mode = document.querySelector('input[name="tsp-mode"]:checked').value;
+            
+            const citiesText = citiesInput.value.trim();
+            if (!citiesText) {
+                alert('Please enter some cities!');
+                return;
+            }
+
+            const cities = citiesText.split(',').map(city => city.trim()).filter(city => city);
+            if (cities.length < 2) {
+                alert('Please enter at least 2 cities!');
+                return;
+            }
+
+            // Prepare request data
+            const requestData = { cities: cities };
+            
+            if (mode === 'source-dest') {
+                const source = document.getElementById('source').value;
+                const destination = document.getElementById('destination').value;
+                
+                if (!source || !destination) {
+                    alert('Please select both starting city and destination!');
+                    return;
+                }
+                
+                if (source === destination) {
+                    alert('Starting city and destination cannot be the same!');
+                    return;
+                }
+                
+                requestData.source = source;
+                requestData.destination = destination;
+            }
+
+            solveBtn.disabled = true;
+            solveBtn.textContent = '⏳ Solving...';
+            resultsDiv.innerHTML = '<div class="loading">🧮 Calculating optimal routes... This may take a moment.</div>';
+
+            try {
+                const response = await fetch('http://localhost:8000/tsp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResults(data, mode);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                resultsDiv.innerHTML = `<div class="error">❌ Error: ${error.message}<br><br>Make sure the backend server is running on http://localhost:8000</div>`;
+            }
+
+            solveBtn.disabled = false;
+            solveBtn.textContent = '🚀 Solve TSP Problem';
+        }
+
+        function displayResults(data, mode) {
+            const resultsDiv = document.getElementById('results');
+            
+            let html = '<div class="results"><h2>🎯 Results</h2>';
+            
+            // Display mode information
+            if (mode === 'source-dest' && data.source_index !== null && data.destination_index !== null) {
+                const sourceName = data.cities[data.source_index].name;
+                const destName = data.cities[data.destination_index].name;
+                html += `<div style="background-color: #d1ecf1; border: 1px solid #bee5eb; padding: 10px; border-radius: 5px; margin-bottom: 20px;">
+                    <strong>🗺️ Route Mode:</strong> ${sourceName} → ${destName} (visiting all cities)
+                </div>`;
+            } else {
+                html += `<div style="background-color: #d4edda; border: 1px solid #c3e6cb; padding: 10px; border-radius: 5px; margin-bottom: 20px;">
+                    <strong>🔄 Route Mode:</strong> Traditional TSP (Round Trip)
+                </div>`;
+            }
+            
+            // Display cities found
+            html += '<h3>📍 Cities Located:</h3>';
+            html += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 20px;">';
+            data.cities.forEach((city, index) => {
+                let badge = '';
+                if (data.source_index === index) badge = ' <span style="background: #28a745; color: white; padding: 2px 6px; border-radius: 3px; font-size: 0.8em;">START</span>';
+                if (data.destination_index === index) badge = ' <span style="background: #dc3545; color: white; padding: 2px 6px; border-radius: 3px; font-size: 0.8em;">END</span>';
+                
+                html += `<div style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                    <strong>${city.name}</strong>${badge}<br>
+                    <small style="color: #666;">${city.display_name}</small>
+                </div>`;
+            });
+            html += '</div>';
+            
+            // Display algorithm results
+            html += '<h3>🧮 Algorithm Comparison:</h3>';
+            
+            const algorithms = data.results;
+            Object.values(algorithms).forEach(result => {
+                if (result.path && result.path.length > 0) {
+                    const pathCities = result.path.map(index => data.cities[index].name);
+                    const pathDisplay = pathCities.join(' → ');
+                    
+                    html += `
+                        <div class="algorithm-result">
+                            <div class="algorithm-name">⚡ ${result.algorithm}</div>
+                            <div class="path-highlight">
+                                <div class="path">Route: ${pathDisplay}</div>
+                            </div>
+                            <div class="distance">📏 Total Distance: ${result.distance.toFixed(2)} km</div>
+                            <div class="time">⏱️ Execution Time: ${(result.execution_time * 1000).toFixed(3)} ms</div>
+                            ${result.note ? `<div class="note">${result.note}</div>` : ''}
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="algorithm-result">
+                            <div class="algorithm-name">⚡ ${result.algorithm}</div>
+                            <div class="note">${result.note || 'No solution found'}</div>
+                        </div>
+                    `;
+                }
+            });
+
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        }
+
+        function loadSample(cities) {
+            document.getElementById('cities').value = cities;
+            updateCitySelectors();
+        }
+
+        // Allow Enter key to solve
+        document.getElementById('cities').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                solveTSP();
+            }
+        });
+    </script>
+</body>
+</html>

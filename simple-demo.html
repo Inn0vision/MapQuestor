@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSP Solver Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .algorithm-result {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .algorithm-name {
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+        .distance {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .time {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .samples {
+            margin-top: 10px;
+        }
+        .sample-link {
+            color: #007bff;
+            cursor: pointer;
+            text-decoration: underline;
+            margin-right: 15px;
+        }
+        .sample-link:hover {
+            color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Traveling Salesman Problem Solver</h1>
+        
+        <div class="input-section">
+            <label for="cities">Enter Cities (comma-separated):</label>
+            <input type="text" id="cities" placeholder="e.g., Paris, London, Berlin, Madrid">
+            <div class="samples">
+                <strong>Try these samples:</strong><br>
+                <span class="sample-link" onclick="loadSample('Paris, London, Berlin')">3 European Cities</span>
+                <span class="sample-link" onclick="loadSample('New York, Los Angeles, Chicago, Houston')">4 US Cities</span>
+                <span class="sample-link" onclick="loadSample('Tokyo, London, Paris, New York, Sydney')">5 Global Cities</span>
+            </div>
+            <button onclick="solveTSP()" id="solveBtn">🚀 Solve TSP</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        async function solveTSP() {
+            const citiesInput = document.getElementById('cities');
+            const resultsDiv = document.getElementById('results');
+            const solveBtn = document.getElementById('solveBtn');
+            
+            const citiesText = citiesInput.value.trim();
+            if (!citiesText) {
+                alert('Please enter some cities!');
+                return;
+            }
+
+            const cities = citiesText.split(',').map(city => city.trim());
+            if (cities.length < 2) {
+                alert('Please enter at least 2 cities!');
+                return;
+            }
+
+            solveBtn.disabled = true;
+            solveBtn.textContent = '⏳ Solving...';
+            resultsDiv.innerHTML = '<div class="loading">Solving TSP and calculating distances... This may take a moment.</div>';
+
+            try {
+                const response = await fetch('http://localhost:8000/tsp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ cities: cities })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                resultsDiv.innerHTML = `<div class="error">❌ Error: ${error.message}<br><br>Make sure the backend server is running on http://localhost:8000</div>`;
+            }
+
+            solveBtn.disabled = false;
+            solveBtn.textContent = '🚀 Solve TSP';
+        }
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            let html = '<div class="results"><h2>🎯 Results</h2>';
+            
+            // Display cities found
+            html += '<h3>📍 Cities Located:</h3>';
+            data.cities.forEach(city => {
+                html += `<div><strong>${city.name}</strong>: ${city.display_name}</div>`;
+            });
+            
+            // Display algorithm results
+            html += '<h3>🧮 Algorithm Comparison:</h3>';
+            
+            const algorithms = data.results;
+            Object.values(algorithms).forEach(result => {
+                const pathCities = result.path.map(index => data.cities[index].name);
+                html += `
+                    <div class="algorithm-result">
+                        <div class="algorithm-name">${result.algorithm}</div>
+                        <div>Path: ${pathCities.join(' → ')}</div>
+                        <div class="distance">Distance: ${result.distance.toFixed(2)} km</div>
+                        <div class="time">Execution time: ${(result.execution_time * 1000).toFixed(3)} ms</div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+        }
+
+        function loadSample(cities) {
+            document.getElementById('cities').value = cities;
+        }
+
+        // Allow Enter key to solve
+        document.getElementById('cities').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                solveTSP();
+            }
+        });
+    </script>
+</body>
+</html>
